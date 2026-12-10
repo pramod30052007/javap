@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CarePlus General Hospital — Inpatient Management System</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Navigation Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-emblem" aria-hidden="true">
+          <span class="cross-v"></span>
+          <span class="cross-h"></span>
+        </div>
+        <div>
+          <h1>CarePlus Hospital</h1>
+          <p>Inpatient Suite</p>
+        </div>
+      </div>
+
+      <div class="nav-label">HOSPITAL MODULES</div>
+      <nav class="nav-menu" id="navMenu">
+        <button class="nav-btn active" data-view="dashboard">Dashboard Overview</button>
+        <button class="nav-btn" data-view="patients">Patient Registration</button>
+        <button class="nav-btn" data-view="admissions">Patient Admission</button>
+        <button class="nav-btn" data-view="wards">Ward &amp; Bed Management</button>
+        <button class="nav-btn" data-view="doctors">Doctor Management</button>
+        <button class="nav-btn" data-view="conditions">Condition Monitoring</button>
+        <button class="nav-btn" data-view="treatments">Treatment History</button>
+        <button class="nav-btn" data-view="discharge">Discharge Management</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <p><strong>Web Companion Edition</strong></p>
+        <p>Mirrors the pure Java &amp; JavaFX desktop app with live browser persistence.</p>
+        <button id="resetDemoBtn" class="btn btn-ghost btn-sm" type="button">Reset Sample Data</button>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main-area">
+      <header class="top-header">
+        <div>
+          <h2 id="headerTitle">Hospital Executive Dashboard</h2>
+          <p id="headerSubtitle">Real-time inpatient admissions, bed availability, critical alerts, and doctor workload.</p>
+        </div>
+        <div class="header-badges">
+          <span class="pill pill-teal" id="todayBadge"></span>
+          <span class="pill pill-muted">CarePlus General Hospital</span>
+        </div>
+      </header>
+
+      <div id="toastBanner" class="toast hidden" role="status" aria-live="polite"></div>
+
+      <main class="content-scroll">
+        <!-- 1. DASHBOARD VIEW -->
+        <section id="view-dashboard" class="view active">
+          <div class="kpi-grid" id="kpiGrid"></div>
+
+          <div id="criticalBanner" class="critical-banner hidden">
+            <span class="critical-tag">CRITICAL WATCH</span>
+            <span id="criticalBannerText"></span>
+          </div>
+
+          <div class="card">
+            <div class="card-toolbar">
+              <h3>Currently Admitted Inpatients</h3>
+              <div class="toolbar-controls">
+                <input type="search" id="dashSearch" placeholder="Search patient ID, name, ward, doctor..." />
+                <select id="dashConditionFilter">
+                  <option value="ALL">All Conditions</option>
+                  <option value="Critical">Critical</option>
+                  <option value="Recovering">Recovering</option>
+                  <option value="Stable">Stable</option>
+                  <option value="Normal">Normal</option>
+                </select>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Admission ID</th>
+                    <th>Patient</th>
+                    <th>Ward / Bed</th>
+                    <th>Responsible Doctor</th>
+                    <th>Admitted On</th>
+                    <th>Condition</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="dashInpatientsBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="split-grid">
+            <div class="card">
+              <div class="card-toolbar"><h3>Doctor-Wise Patient Count</h3></div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Doctor ID</th>
+                      <th>Doctor Name</th>
+                      <th>Specialization</th>
+                      <th>Active</th>
+                      <th>Discharged</th>
+                      <th>Total</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dashDoctorCountBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-toolbar"><h3>Ward &amp; Bed Capacity Summary</h3></div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Ward</th>
+                      <th>Ward Name</th>
+                      <th>Capacity</th>
+                      <th>Occupied</th>
+                      <th>Available</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dashWardBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. PATIENT REGISTRATION VIEW -->
+        <section id="view-patients" class="view">
+          <div class="card">
+            <h3>New Patient Registration Form</h3>
+            <form id="patientForm" class="form-grid">
+              <div class="field">
+                <label>Patient ID (Auto-Generated)</label>
+                <input type="text" id="patIdPreview" readonly />
+              </div>
+              <div class="field">
+                <label>Patient Full Name *</label>
+                <input type="text" id="patName" required placeholder="Enter full name" />
+              </div>
+              <div class="field">
+                <label>Age (Years) *</label>
+                <input type="number" id="patAge" min="0" max="130" required placeholder="e.g., 42" />
+              </div>
+              <div class="field">
+                <label>Gender *</label>
+                <select id="patGender">
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Contact Number *</label>
+                <input type="text" id="patPhone" required placeholder="10-digit mobile number" />
+              </div>
+              <div class="field">
+                <label>Emergency Contact Name *</label>
+                <input type="text" id="patEmgName" required placeholder="Emergency contact person" />
+              </div>
+              <div class="field">
+                <label>Emergency Contact Number *</label>
+                <input type="text" id="patEmgPhone" required placeholder="Emergency contact number" />
+              </div>
+              <div class="field field-span-full">
+                <label>Residential Address *</label>
+                <textarea id="patAddress" rows="2" required placeholder="Enter residential address"></textarea>
+              </div>
+              <div class="form-actions field-span-full">
+                <button type="reset" class="btn btn-secondary">Clear Form</button>
+                <button type="submit" class="btn btn-primary">Register Patient</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-toolbar">
+              <h3>Registered Patients Directory</h3>
+              <div class="toolbar-controls">
+                <input type="search" id="patSearch" placeholder="Search by ID, name, phone..." />
+                <select id="patGenderFilter">
+                  <option value="ALL">All Genders</option>
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Patient ID</th>
+                    <th>Name</th>
+                    <th>Age</th>
+                    <th>Gender</th>
+                    <th>Contact</th>
+                    <th>Address</th>
+                    <th>Emergency Contact</th>
+                    <th>Admission State</th>
+                  </tr>
+                </thead>
+                <tbody id="patientTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. PATIENT ADMISSION VIEW -->
+        <section id="view-admissions" class="view">
+          <div class="card">
+            <h3>New Inpatient Admission</h3>
+            <form id="admissionForm" class="form-grid">
+              <div class="field">
+                <label>Admission ID</label>
+                <input type="text" id="admIdPreview" readonly />
+              </div>
+              <div class="field">
+                <label>Registered Patient *</label>
+                <select id="admPatientSelect" required></select>
+              </div>
+              <div class="field">
+                <label>Admission Date *</label>
+                <input type="date" id="admDate" required />
+              </div>
+              <div class="field">
+                <label>Assign Ward *</label>
+                <select id="admWardSelect" required></select>
+              </div>
+              <div class="field">
+                <label>Available Bed Number *</label>
+                <select id="admBedSelect" required></select>
+                <small id="admBedHint" class="hint-text"></small>
+              </div>
+              <div class="field">
+                <label>Responsible Doctor *</label>
+                <select id="admDoctorSelect" required></select>
+              </div>
+              <div class="field">
+                <label>Initial Condition *</label>
+                <select id="admConditionSelect">
+                  <option value="Stable">Stable</option>
+                  <option value="Normal">Normal</option>
+                  <option value="Critical">Critical</option>
+                  <option value="Recovering">Recovering</option>
+                </select>
+              </div>
+              <div class="field field-span-full">
+                <label>Reason for Admission *</label>
+                <textarea id="admReason" rows="2" required placeholder="Primary diagnosis or symptoms for admission..."></textarea>
+              </div>
+              <div class="form-actions field-span-full">
+                <button type="submit" class="btn btn-primary">Admit Patient</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-toolbar">
+              <h3>Admission Records &amp; Status</h3>
+              <div class="toolbar-controls">
+                <input type="search" id="admSearch" placeholder="Search Admission ID, patient, ward, doctor..." />
+                <select id="admStatusFilter">
+                  <option value="ALL">All Statuses</option>
+                  <option value="Admitted">Admitted</option>
+                  <option value="Discharged">Discharged</option>
+                </select>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Admission ID</th>
+                    <th>Patient</th>
+                    <th>Ward / Bed</th>
+                    <th>Doctor</th>
+                    <th>Admitted On</th>
+                    <th>Reason</th>
+                    <th>Condition</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="admissionTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. WARD MANAGEMENT VIEW -->
+        <section id="view-wards" class="view">
+          <div class="card">
+            <h3>Add New Hospital Ward</h3>
+            <form id="wardForm" class="form-grid">
+              <div class="field">
+                <label>Ward Number *</label>
+                <input type="text" id="wardNo" required placeholder="e.g., W-301" />
+              </div>
+              <div class="field">
+                <label>Ward Name *</label>
+                <input type="text" id="wardName" required placeholder="e.g., Cardiology Step-Down" />
+              </div>
+              <div class="field">
+                <label>Department *</label>
+                <input type="text" id="wardDept" required placeholder="e.g., Cardiology" />
+              </div>
+              <div class="field">
+                <label>Bed Capacity *</label>
+                <input type="number" id="wardCap" min="1" max="50" required placeholder="e.g., 6" />
+              </div>
+              <div class="form-actions field-span-full">
+                <button type="submit" class="btn btn-primary">Create Ward</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <h3>Hospital Wards Overview (Click a ward row to view its Bed Map)</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Ward Number</th>
+                    <th>Ward Name</th>
+                    <th>Department</th>
+                    <th>Total Capacity</th>
+                    <th>Occupied</th>
+                    <th>Available</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="wardTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-toolbar">
+              <h3 id="bedMapTitle">Ward Bed Allocation Map</h3>
+            </div>
+            <div id="bedMatrix" class="bed-matrix"></div>
+          </div>
+        </section>
+
+        <!-- 5. DOCTOR MANAGEMENT VIEW -->
+        <section id="view-doctors" class="view">
+          <div class="split-grid">
+            <div class="card">
+              <h3>Add Doctor Details</h3>
+              <form id="doctorForm" class="form-grid-2">
+                <div class="field">
+                  <label>Doctor ID (Optional)</label>
+                  <input type="text" id="docIdInput" placeholder="Auto (DOC-105) or custom" />
+                </div>
+                <div class="field">
+                  <label>Doctor Name *</label>
+                  <input type="text" id="docNameInput" required placeholder="e.g., Dr. Karthik Rao" />
+                </div>
+                <div class="field">
+                  <label>Specialization *</label>
+                  <input type="text" id="docSpecInput" required placeholder="e.g., Neurology" />
+                </div>
+                <div class="field">
+                  <label>Contact Number *</label>
+                  <input type="text" id="docPhoneInput" required placeholder="10-digit contact number" />
+                </div>
+                <div class="form-actions field-span-full">
+                  <button type="submit" class="btn btn-primary">Add Doctor</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card">
+              <h3>Assign / Reassign Doctor to Admitted Patient</h3>
+              <form id="reassignForm" class="form-grid-1">
+                <div class="field">
+                  <label>Admitted Patient *</label>
+                  <select id="reassignAdmSelect" required></select>
+                </div>
+                <div class="field">
+                  <label>Target Doctor *</label>
+                  <select id="reassignDocSelect" required></select>
+                </div>
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-accent">Assign Doctor</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-toolbar">
+              <h3>Hospital Doctors Directory (Click a doctor row to view patients)</h3>
+              <input type="search" id="docSearch" placeholder="Search doctor ID, name, specialization..." />
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Doctor ID</th>
+                    <th>Doctor Name</th>
+                    <th>Specialization</th>
+                    <th>Contact Info</th>
+                    <th>Active Patients</th>
+                  </tr>
+                </thead>
+                <tbody id="doctorTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 id="selectedDoctorTitle">Patients Under Selected Doctor</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Admission ID</th>
+                    <th>Patient</th>
+                    <th>Ward / Bed</th>
+                    <th>Admitted On</th>
+                    <th>Condition</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="doctorPatientsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. CONDITION MONITORING VIEW -->
+        <section id="view-conditions" class="view">
+          <div class="card">
+            <h3>Record Patient Condition Update</h3>
+            <form id="conditionForm" class="form-grid">
+              <div class="field">
+                <label>Admitted Patient *</label>
+                <select id="condAdmSelect" required></select>
+              </div>
+              <div class="field">
+                <label>New Condition *</label>
+                <select id="condNewSelect">
+                  <option value="Normal">Normal</option>
+                  <option value="Stable">Stable</option>
+                  <option value="Critical">Critical</option>
+                  <option value="Recovering">Recovering</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Recorded By</label>
+                <input type="text" id="condRecordedBy" placeholder="Doctor / Nurse name" />
+              </div>
+              <div class="field field-span-full">
+                <label>Clinical Observation Notes</label>
+                <textarea id="condNotes" rows="2" placeholder="Vitals, observations, or clinical status notes..."></textarea>
+              </div>
+              <div class="form-actions field-span-full">
+                <span id="condCurrentBadgeWrap"></span>
+                <button type="submit" class="btn btn-primary">Update Condition</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="split-grid">
+            <div class="card">
+              <h3>Active Inpatients Status (Click to Inspect)</h3>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Patient</th>
+                      <th>Ward / Bed</th>
+                      <th>Condition</th>
+                    </tr>
+                  </thead>
+                  <tbody id="condActiveBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3 id="condHistoryTitle">Condition Update History</h3>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Timestamp</th>
+                      <th>Condition</th>
+                      <th>Recorded By</th>
+                      <th>Notes</th>
+                    </tr>
+                  </thead>
+                  <tbody id="condHistoryBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. TREATMENT HISTORY VIEW -->
+        <section id="view-treatments" class="view">
+          <div class="card">
+            <h3>Record New Treatment Entry</h3>
+            <form id="treatmentForm" class="form-grid">
+              <div class="field">
+                <label>Patient Admission *</label>
+                <select id="trtAdmSelect" required></select>
+              </div>
+              <div class="field">
+                <label>Attending Doctor *</label>
+                <select id="trtDocSelect" required></select>
+              </div>
+              <div class="field">
+                <label>Treatment Date *</label>
+                <input type="date" id="trtDate" required />
+              </div>
+              <div class="field field-span-full">
+                <label>Diagnosis *</label>
+                <input type="text" id="trtDiagnosis" required placeholder="Enter clinical diagnosis" />
+              </div>
+              <div class="field">
+                <label>Medicines &amp; Treatment Description *</label>
+                <textarea id="trtMedicines" rows="2" required placeholder="Prescribed medicines, dosages, procedures..."></textarea>
+              </div>
+              <div class="field">
+                <label>Doctor's Remarks</label>
+                <textarea id="trtRemarks" rows="2" placeholder="Clinical remarks and follow-up instructions..."></textarea>
+              </div>
+              <div class="form-actions field-span-full">
+                <button type="submit" class="btn btn-primary">Save Treatment Record</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-toolbar">
+              <h3>Previous Treatment Records</h3>
+              <div class="toolbar-controls">
+                <input type="search" id="trtSearch" placeholder="Search patient, diagnosis, medicine..." />
+                <select id="trtPatientFilter"></select>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Date</th>
+                    <th>Patient</th>
+                    <th>Doctor</th>
+                    <th>Diagnosis</th>
+                    <th>Medicines &amp; Treatment</th>
+                    <th>Doctor's Remarks</th>
+                  </tr>
+                </thead>
+                <tbody id="treatmentTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 8. DISCHARGE MANAGEMENT VIEW -->
+        <section id="view-discharge" class="view">
+          <div class="card">
+            <h3>Discharge Admitted Patient</h3>
+            <form id="dischargeForm" class="form-grid">
+              <div class="field">
+                <label>Currently Admitted Patient *</label>
+                <select id="disAdmSelect" required></select>
+              </div>
+              <div class="field">
+                <label>Discharge Date *</label>
+                <input type="date" id="disDate" required />
+              </div>
+              <div class="field">
+                <label>Final Patient Condition *</label>
+                <select id="disCondition">
+                  <option value="Normal">Normal</option>
+                  <option value="Stable">Stable</option>
+                  <option value="Recovering">Recovering</option>
+                  <option value="Critical">Critical</option>
+                </select>
+              </div>
+              <div id="disSummaryInfo" class="info-banner field-span-full"></div>
+              <div class="field field-span-full">
+                <label>Discharge Summary *</label>
+                <textarea id="disSummary" rows="3" required placeholder="Enter discharge summary, medications, and follow-up plan..."></textarea>
+              </div>
+              <div class="form-actions field-span-full">
+                <button type="submit" class="btn btn-danger">Discharge Patient &amp; Release Bed</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-toolbar">
+              <h3>Discharged Patients History</h3>
+              <input type="search" id="disSearch" placeholder="Search discharged patients, ID, summary..." />
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Admission ID</th>
+                    <th>Patient</th>
+                    <th>Released Bed</th>
+                    <th>Admitted</th>
+                    <th>Discharged</th>
+                    <th>Final Condition</th>
+                    <th>Status</th>
+                    <th>Discharge Summary</th>
+                  </tr>
+                </thead>
+                <tbody id="dischargedTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="status-footer" id="statusFooter"></footer>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
